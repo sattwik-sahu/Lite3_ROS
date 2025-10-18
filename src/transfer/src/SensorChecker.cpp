@@ -21,7 +21,7 @@ public:
 
     void Check()
     {
-        double t_diff_s = rclcpp::Clock(RCL_STEADY_TIME).now().seconds() - last_time_;
+        double t_diff_s = nh_->get_clock()->now().seconds() - last_time_;
         if(last_time_ == 0)
         {
             isalive.data = false;
@@ -45,14 +45,14 @@ private:
     void Callback(const typename T::SharedPtr msg)
     {
         (void *)msg.get();  //to clean warning
-        last_time_ = rclcpp::Clock(RCL_STEADY_TIME).now().seconds();
+        last_time_ = nh_->get_clock()->now().seconds();
         if(isdebug_){
-            RCLCPP_INFO(nh_->get_logger(), "[%s] refreshed: [%lf]", sensor_name_, last_time_);
+            RCLCPP_INFO(nh_->get_logger(), "[%s] refreshed: [%lf]", sensor_name_.c_str(), last_time_);
         }
     }
 
     //for check
-   rclcpp::Node::SharedPtr nh_;
+    rclcpp::Node::SharedPtr nh_;
     std::string sensor_name_; 
     bool isdebug_ = false;
     double last_time_ = 0.0;
@@ -88,7 +88,7 @@ public:
 
     void TimerCallback(){
         if(is_debug_){
-            RCLCPP_INFO(nh_->get_logger(), "time now is: [%f]", rclcpp::Clock(RCL_STEADY_TIME).now().seconds());
+            RCLCPP_INFO(this->get_logger(), "time now is: [%f]", this->get_clock()->now().seconds());
         }
         imu_->Check();
         odom_->Check();

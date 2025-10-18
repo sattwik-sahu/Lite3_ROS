@@ -1,6 +1,8 @@
 #ifndef _PROTOCOL_H_
 #define _PROTOCOL_H_
 
+#include <cstdint>
+
 #pragma pack(push, 4)
 
 namespace QNX2ROSProtocol{
@@ -9,11 +11,11 @@ struct ImuData{
     union{
         float buffer_float[9];
         uint8_t buffer_byte[3][12];
-        struct{
+        struct __attribute__((packed)) {
             float angle_roll,angle_pitch,angle_yaw;
             float angular_velocity_roll,angular_velocity_pitch,angular_velocity_yaw;
             float acc_x,acc_y,acc_z;
-        };
+        } values;
     };
 };
 
@@ -126,14 +128,14 @@ class Channels{
 public:
     union{
         uint8_t data[kChannlSize * sizeof(uint16_t)]; /**< Array representing raw data channels. */
-        struct {
+        struct __attribute__((packed)) {
             uint16_t buttons[kChannlSize - kAxisChannlSize - kAxisButtonSize]; /**< Array representing button values. */
             int16_t left_axis_x; /**< X-axis value of the left analog stick. */
             int16_t left_axis_y; /**< Y-axis value of the left analog stick. */
             int16_t right_axis_x; /**< X-axis value of the right analog stick. */
             int16_t right_axis_y; /**< Y-axis value of the right analog stick. */
             uint16_t axis_buttons[kAxisButtonSize]; /**< Array representing axis button values. */
-        };
+        } channels;
     };
 };
 
@@ -143,7 +145,7 @@ struct JoystickChannelFrame : public JoystickHead, public Channels
 struct RetroidKeys {
     union {
         uint16_t value; /**< Union to represent the keys as a single value. */
-        struct {
+        struct __attribute__((packed)) {
             uint8_t R1 : 1; /**< R1 button. */
             uint8_t L1 : 1; /**< L1 button. */
             uint8_t start : 1; /**< Start button. */
@@ -164,22 +166,20 @@ struct RetroidKeys {
 
             uint8_t left_axis_button : 1; /**< Left analog stick button. */
             uint8_t right_axis_button : 1; /**< Right analog stick button. */
-        };
+        } keys;
     };
     union {
         float axis_values[4]; /**< Array representing axis values. */
-        struct {
+        struct __attribute__((packed)) {
             float left_axis_x; /**< X-axis value of the left analog stick. */
             float left_axis_y; /**< Y-axis value of the left analog stick. */
             float right_axis_x; /**< X-axis value of the right analog stick. */
             float right_axis_y; /**< Y-axis value of the right analog stick. */
-        };
+        } axes;
     };
 };
-#pragma pack(pop)
 
 }
-
-
+#pragma pack(pop)
 
 #endif

@@ -6,7 +6,7 @@
 #include "tf2_ros/transform_broadcaster.h"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "tf2/LinearMath/Quaternion.h"
-#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
+#include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 #include "./SensorsLogger.hpp"
 #include "../include/protocol.hpp"
@@ -234,68 +234,68 @@ public:
         }
         joystick_state_.value = value_bit.to_ulong();
 
-        joystick_state_.left  = (frame->left_axis_x == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
-                    : ((frame->left_axis_x ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
-        joystick_state_.right = (frame->left_axis_x ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
-                    : ((frame->left_axis_x == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
-        joystick_state_.up    = (frame->left_axis_y ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
-                    : ((frame->left_axis_y == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
-        joystick_state_.down  = (frame->left_axis_y == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
-                    : ((frame->left_axis_y ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
+        joystick_state_.keys.left  = (frame->channels.left_axis_x == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
+                    : ((frame->channels.left_axis_x ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
+        joystick_state_.keys.right = (frame->channels.left_axis_x ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
+                    : ((frame->channels.left_axis_x == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
+        joystick_state_.keys.up    = (frame->channels.left_axis_y ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
+                    : ((frame->channels.left_axis_y == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
+        joystick_state_.keys.down  = (frame->channels.left_axis_y == -kJoystickRange) ? (uint8_t)JoystickKeyStatus::kPressed 
+                    : ((frame->channels.left_axis_y ==  kJoystickRange) ? (uint8_t)JoystickKeyStatus::kReleased : (uint8_t)JoystickKeyStatus::kReleased);
 
-        joystick_state_.left_axis_x = frame->left_axis_x/(float)kJoystickRange;
-        joystick_state_.left_axis_y = frame->left_axis_y/(float)kJoystickRange;
-        joystick_state_.right_axis_x = frame->right_axis_x/(float)kJoystickRange;
-        joystick_state_.right_axis_y = frame->right_axis_y/(float)kJoystickRange;
+        joystick_state_.axes.left_axis_x = frame->channels.left_axis_x/(float)kJoystickRange;
+        joystick_state_.axes.left_axis_y = frame->channels.left_axis_y/(float)kJoystickRange;
+        joystick_state_.axes.right_axis_x = frame->channels.right_axis_x/(float)kJoystickRange;
+        joystick_state_.axes.right_axis_y = frame->channels.right_axis_y/(float)kJoystickRange;
 
         sensor_msgs::msg::Joy msg;
-        msg.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+        msg.header.stamp = this->now();
         msg.header.frame_id = "joy"; 
-        msg.axes.push_back(-joystick_state_.left_axis_x);
-        msg.axes.push_back(joystick_state_.left_axis_y);
-        if(joystick_state_.L2){
+        msg.axes.push_back(-joystick_state_.axes.left_axis_x);
+        msg.axes.push_back(joystick_state_.axes.left_axis_y);
+        if(joystick_state_.keys.L2){
             msg.axes.push_back(-1);
         }
         else{
             msg.axes.push_back(1);
         }
-            msg.axes.push_back(-joystick_state_.right_axis_x);
-            msg.axes.push_back(joystick_state_.right_axis_y);
-        if(joystick_state_.R2){
+            msg.axes.push_back(-joystick_state_.axes.right_axis_x);
+            msg.axes.push_back(joystick_state_.axes.right_axis_y);
+        if(joystick_state_.keys.R2){
             msg.axes.push_back(-1);
         }
         else{
             msg.axes.push_back(1);
         }
-        if(joystick_state_.left){
+        if(joystick_state_.keys.left){
             msg.axes.push_back(1);
         }
-        else if(joystick_state_.right){
+        else if(joystick_state_.keys.right){
             msg.axes.push_back(-1);
         }
         else{
             msg.axes.push_back(0);
         }
-        if(joystick_state_.up){
+        if(joystick_state_.keys.up){
             msg.axes.push_back(1);
         } 
-        else if(joystick_state_.down){
+        else if(joystick_state_.keys.down){
             msg.axes.push_back(-1);
         }
         else{
             msg.axes.push_back(0);
         }
-        msg.buttons.push_back(joystick_state_.A);
-        msg.buttons.push_back(joystick_state_.B);
-        msg.buttons.push_back(joystick_state_.X);
-        msg.buttons.push_back(joystick_state_.Y);
-        msg.buttons.push_back(joystick_state_.L1);
-        msg.buttons.push_back(joystick_state_.R1);
-        msg.buttons.push_back(joystick_state_.select);
-        msg.buttons.push_back(joystick_state_.select);
-        msg.buttons.push_back(joystick_state_.start);
-        msg.buttons.push_back(joystick_state_.left_axis_button);
-        msg.buttons.push_back(joystick_state_.right_axis_button);
+        msg.buttons.push_back(joystick_state_.keys.A);
+        msg.buttons.push_back(joystick_state_.keys.B);
+        msg.buttons.push_back(joystick_state_.keys.X);
+        msg.buttons.push_back(joystick_state_.keys.Y);
+        msg.buttons.push_back(joystick_state_.keys.L1);
+        msg.buttons.push_back(joystick_state_.keys.R1);
+        msg.buttons.push_back(joystick_state_.keys.select);
+        msg.buttons.push_back(joystick_state_.keys.select);
+        msg.buttons.push_back(joystick_state_.keys.start);
+        msg.buttons.push_back(joystick_state_.keys.left_axis_button);
+        msg.buttons.push_back(joystick_state_.keys.right_axis_button);
         joy_pub_->publish(msg);
     }
 

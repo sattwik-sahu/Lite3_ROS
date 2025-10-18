@@ -8,7 +8,7 @@
 #include "std_msgs/msg/float64.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include <tf2/LinearMath/Quaternion.h>
-#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
+#include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
 #include "tf2_ros/transform_broadcaster.h"
 #include "transfer_interfaces/msg/motion_simple_cmd.hpp"
 #include "transfer_interfaces/msg/motion_complex_cmd.hpp"
@@ -65,8 +65,7 @@ public:
 
         tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
-        rclcpp::QoS best_effort_qos(1);
-        best_effort_qos.best_effort();
+        rclcpp::QoS best_effort_qos = rclcpp::QoS(rclcpp::KeepLast(1)).best_effort();
         handle_pub_ = create_publisher<geometry_msgs::msg::Twist>("/handle_state", best_effort_qos);
 
         recv_thread_ = std::thread(&MotionReceiver::RunRoutine, this);
@@ -134,7 +133,7 @@ public:
 
             geometry_msgs::msg::PoseWithCovarianceStamped leg_odom_data;               
             leg_odom_data.header.frame_id = "odom";                    
-            leg_odom_data.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            leg_odom_data.header.stamp = this->now();
             q.setRPY(0, 0, robot_state->rpy[2] / 180 * PI);
             leg_odom_data.pose.pose.orientation = tf2::toMsg(q);
             leg_odom_data.pose.pose.position.x = robot_state->pos_world[0];
@@ -143,7 +142,7 @@ public:
             leg_odom_pub_->publish(leg_odom_data);
 
             nav_msgs::msg::Odometry leg_odom_data2;     
-            leg_odom_data2.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            leg_odom_data2.header.stamp = this->now();
             leg_odom_data2.pose = leg_odom_data.pose;
             leg_odom_data2.twist.twist.linear.x = robot_state->vel_body[0];
             leg_odom_data2.twist.twist.linear.y = robot_state->vel_body[1];
@@ -151,7 +150,7 @@ public:
             leg_odom_pub2_->publish(leg_odom_data2);
             
             sensor_msgs::msg::Imu imu_msg;
-            imu_msg.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            imu_msg.header.stamp = this->now();
             imu_msg.header.frame_id = "base_link";
             q.setRPY(robot_state->rpy[0]/180*PI, robot_state->rpy[1]/180*PI, robot_state->rpy[2]/180*PI);
             imu_msg.orientation = tf2::toMsg(q);
@@ -164,7 +163,7 @@ public:
             // imu_pub_100_->publish(imu_msg);
 
             // geometry_msgs::msg::TransformStamped t;
-            // t.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            // t.header.stamp = this->now();
             // t.header.frame_id = "robot_foot_print";
             // t.child_frame_id = "base_link";
             // t.transform.translation.x = 0.0;
@@ -182,7 +181,7 @@ public:
             ultrasound_pub_->publish(ultrasound_distance);
             
             geometry_msgs::msg::TransformStamped leg_odom_trans;       
-            leg_odom_trans.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            leg_odom_trans.header.stamp = this->now();
             leg_odom_trans.header.frame_id = "odom";
             leg_odom_trans.child_frame_id = "base_link";
             leg_odom_trans.transform.translation.x = leg_odom_data.pose.pose.position.x;
@@ -199,7 +198,7 @@ public:
         if (dr->code == 2306)
         {
             sensor_msgs::msg::JointState joint_state_data;
-            joint_state_data.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            joint_state_data.header.stamp = this->now();
             joint_state_data.name.resize(12);
             joint_state_data.position.resize(12);
 
@@ -255,18 +254,18 @@ public:
         {
             sensor_msgs::msg::Imu imu_msg;     
             imu_msg.header.frame_id = "base_link";
-            imu_msg.header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();
+            imu_msg.header.stamp = this->now();
             tf2::Quaternion q;
-            q.setRPY(imu_data->angle_roll / 180 * PI,
-                imu_data->angle_pitch / 180 * PI,
-                imu_data->angle_yaw / 180 * PI);
+            q.setRPY(imu_data->values.angle_roll / 180 * PI,
+                imu_data->values.angle_pitch / 180 * PI,
+                imu_data->values.angle_yaw / 180 * PI);
             imu_msg.orientation = tf2::toMsg(q);
-            imu_msg.angular_velocity.x = imu_data->angular_velocity_roll;
-            imu_msg.angular_velocity.y = imu_data->angular_velocity_pitch;
-            imu_msg.angular_velocity.z = imu_data->angular_velocity_yaw;
-            imu_msg.linear_acceleration.x = imu_data->acc_x;
-            imu_msg.linear_acceleration.y = imu_data->acc_y;
-            imu_msg.linear_acceleration.z = imu_data->acc_z;
+            imu_msg.angular_velocity.x = imu_data->values.angular_velocity_roll;
+            imu_msg.angular_velocity.y = imu_data->values.angular_velocity_pitch;
+            imu_msg.angular_velocity.z = imu_data->values.angular_velocity_yaw;
+            imu_msg.linear_acceleration.x = imu_data->values.acc_x;
+            imu_msg.linear_acceleration.y = imu_data->values.acc_y;
+            imu_msg.linear_acceleration.z = imu_data->values.acc_z;
             imu_pub_200_->publish(imu_msg);
         }
     }
@@ -335,8 +334,7 @@ private:
         remote_addr_.sin_addr.s_addr = inet_addr(target_ip.c_str());
 
         RCLCPP_INFO(get_logger(), "init sub");
-        rclcpp::QoS best_effort_qos(1);
-        best_effort_qos.best_effort();
+        rclcpp::QoS best_effort_qos = rclcpp::QoS(rclcpp::KeepLast(1)).best_effort();
         cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
             "cmd_vel", best_effort_qos, 
             std::bind(&MotionSender::CmdVelCallback, this, std::placeholders::_1));
@@ -359,12 +357,12 @@ private:
         complex_cmd_.data = msg->linear.x;                  ///< linear velocity
         ssize_t bytesSent = sendto(socked_fd_, &complex_cmd_, sizeof(complex_cmd_), 0, 
                                 (struct sockaddr*)&remote_addr_, sizeof(remote_addr_));
-        RCLCPP_INFO(get_logger(),"sender linear.x sucessful %d !!!",bytesSent);
+        RCLCPP_INFO(get_logger(),"sender linear.x sucessful %ld !!!",bytesSent);
         RCLCPP_INFO(get_logger(),"sender linear.x:  %f !!!",msg->linear.x);
 
         if (bytesSent == -1) {
             perror("Error sending message");
-            RCLCPP_INFO(get_logger(),"sender linear.x error %d !!!",bytesSent);
+            RCLCPP_INFO(get_logger(),"sender linear.x error %ld !!!",bytesSent);
             std::exit(1);
         }
 
@@ -376,7 +374,7 @@ private:
                                 (struct sockaddr*)&remote_addr_, sizeof(remote_addr_));
         if (bytesSent_1 == -1) {
             perror("Error sending message");
-            RCLCPP_INFO(get_logger(),"sender linear.y error %d !!!",bytesSent_1);
+            RCLCPP_INFO(get_logger(),"sender linear.y error %ld !!!",bytesSent_1);
             std::exit(1);
         }
 
@@ -388,7 +386,7 @@ private:
                                 (struct sockaddr*)&remote_addr_, sizeof(remote_addr_));
         if (bytesSent_2 == -1) {
             perror("Error sending message");
-            RCLCPP_INFO(get_logger(),"sender angular.z error %d !!!",bytesSent_2);
+            RCLCPP_INFO(get_logger(),"sender angular.z error %ld !!!",bytesSent_2);
             std::exit(1);
         }
     };
@@ -398,7 +396,7 @@ private:
         cmd.cmd_code = msg->cmd_code;
         cmd.size = msg->size;
         cmd.type = msg->type;
-        int nbytes = sendto(socked_fd_, &cmd, sizeof(cmd), 0,
+        (void)sendto(socked_fd_, &cmd, sizeof(cmd), 0,
             (struct sockaddr *)&remote_addr_, sizeof(remote_addr_));
     }
 
@@ -408,7 +406,7 @@ private:
         cmd.size = msg->size;
         cmd.type = msg->type;
         cmd.data = msg->data;
-        int nbytes = sendto(socked_fd_, &cmd, sizeof(cmd), 0,
+        (void)sendto(socked_fd_, &cmd, sizeof(cmd), 0,
             (struct sockaddr *)&remote_addr_, sizeof(remote_addr_));
     }
 
